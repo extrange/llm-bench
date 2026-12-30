@@ -1,0 +1,10 @@
+data/
+.venv/
+__pycache__/
+*.pyc
+.env
+tests/
+.ruff_cache/
+web/node_modules
+web/dist
+.venv
