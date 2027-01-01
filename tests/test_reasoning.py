@@ -48,3 +48,40 @@ def test_resolve_max_effort_reads_basalt_supported_efforts(monkeypatch):
     result = reasoning.resolve_max_effort("basalt", "http://model/v1")
     assert result["mode"] == "top_level"
     assert result["value"] == "xhigh"
+
+
+def test_resolve_max_effort_queries_router_props_with_model_alias(monkeypatch):
+    requested = []
+
+    class Response:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, url):
+            requested.append(url)
+            if url.endswith("/v1/models"):
+                return Response(200, {"data": [{"id": "local"}]})
+            if url.endswith("/props?model=local"):
+                return Response(200, {"chat_template": "{% if reasoning_effort == 'xhigh' %}"})
+            return Response(400, {"error": "model is required"})
+
+    monkeypatch.setattr(reasoning.httpx, "Client", Client)
+    result = reasoning.resolve_max_effort("llama_cpp", "http://model:8080/v1")
+    assert result["mode"] == "chat_template_kwargs"
+    assert result["value"] == "xhigh"
+    assert result["source"] == "llama.cpp chat template"
+    assert "http://model:8080/props?model=local" in requested

@@ -71,16 +71,21 @@ def resolve_max_effort(engine: str, model_url: str) -> dict[str, Any]:
 
             if engine == "llama_cpp":
                 template = None
-                try:
-                    props_resp = client.get(f"{_api_root(model_url)}/props")
-                    if props_resp.status_code == 200:
-                        props = props_resp.json()
-                        if isinstance(props, dict):
-                            template = props.get("chat_template")
-                            if not isinstance(template, str):
-                                template = None
-                except Exception:
-                    template = None
+                # Router mode requires ?model=<alias>; plain /props works for
+                # single-model servers (and some router versions).
+                for props_url in (
+                    f"{_api_root(model_url)}/props?model=local",
+                    f"{_api_root(model_url)}/props",
+                ):
+                    try:
+                        props_resp = client.get(props_url)
+                        if props_resp.status_code == 200:
+                            props = props_resp.json()
+                            if isinstance(props, dict) and isinstance(props.get("chat_template"), str):
+                                template = props["chat_template"]
+                                break
+                    except Exception:
+                        continue
                 effort = _llama_effort_from_template(template)
                 if effort:
                     result.update(
