@@ -12,6 +12,28 @@ export function fmtDate(value?: string | null): string {
   });
 }
 
+export function fmtTimeAgo(value?: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  const diffMs = Date.now() - date.getTime();
+  const future = diffMs < 0;
+  const seconds = Math.floor(Math.abs(diffMs) / 1000);
+  if (seconds < 45) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const months = Math.floor(days / 30);
+  const years = Math.floor(days / 365);
+  let label: string;
+  if (minutes < 60) label = `${minutes}m`;
+  else if (hours < 24) label = `${hours}h`;
+  else if (days < 30) label = `${days}d`;
+  else if (months < 12) label = `${months}mo`;
+  else label = `${years}y`;
+  return future ? `in ${label}` : `${label} ago`;
+}
+
 export function fmtNumber(value: number | null | undefined, digits = 1, suffix = ""): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   return `${value.toFixed(digits)}${suffix}`;
